@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiniela Mundial 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Trebuchet MS',sans-serif;background:linear-gradient(135deg,#0a1628 0%,#1a2f4e 50%,#0d2137 100%);min-height:100vh;color:#fff}
+  .screen{display:none;min-height:100vh}
+  .screen.active{display:block}
+
+  .login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+  .login-box{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:40px;width:100%;max-width:420px;backdrop-filter:blur(10px)}
+  .login-logo{text-align:center;margin-bottom:30px}
+  .login-logo .trophy{font-size:48px;display:block;margin-bottom:8px}
+  .login-logo h1{font-size:26px;font-weight:700;color:#f5c518;letter-spacing:1px}
+  .login-logo p{font-size:13px;color:rgba(255,255,255,0.6);margin-top:4px}
+  .form-group{margin-bottom:18px}
+  .form-group label{display:block;font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+  .form-group input{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:12px 16px;color:#fff;font-size:15px;outline:none;transition:border 0.2s}
+  .form-group input:focus{border-color:#f5c518}
+  .btn-login{width:100%;background:linear-gradient(135deg,#f5c518,#e8a900);color:#0a1628;font-size:16px;font-weight:700;border:none;border-radius:10px;padding:14px;cursor:pointer;transition:opacity 0.2s}
+  .btn-login:hover{opacity:0.9}
+  .btn-login:disabled{opacity:0.6;cursor:not-allowed}
+  .login-hint{text-align:center;margin-top:16px;font-size:12px;color:rgba(255,255,255,0.4)}
+  .error-msg{background:rgba(220,53,69,0.2);border:1px solid rgba(220,53,69,0.4);border-radius:8px;padding:10px;font-size:13px;color:#ff6b6b;margin-bottom:16px;display:none}
+
+  .topbar{background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.1);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(8px)}
+  .topbar-brand{display:flex;align-items:center;gap:10px}
+  .topbar-brand span{font-size:20px}
+  .topbar-brand h2{font-size:17px;font-weight:700;color:#f5c518}
+  .topbar-right{display:flex;align-items:center;gap:12px}
+  .user-badge{background:rgba(245,197,24,0.15);border:1px solid rgba(245,197,24,0.3);border-radius:20px;padding:6px 14px;font-size:13px;color:#f5c518}
+  .btn-logout{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:6px 12px;color:rgba(255,255,255,0.7);font-size:13px;cursor:pointer}
+  .btn-logout:hover{background:rgba(255,255,255,0.15)}
+
+  .stats-bar{background:rgba(0,0,0,0.25);padding:14px 20px;display:flex;gap:12px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .stat-card{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:10px 18px;min-width:140px;text-align:center;flex-shrink:0}
+  .stat-card .sv{font-size:22px;font-weight:700;color:#f5c518}
+  .stat-card .sl{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
+  .stat-card.pozo .sv{color:#4ade80;font-size:20px}
+
+  .nav-tabs{display:flex;gap:4px;padding:16px 20px 0;overflow-x:auto}
+  .nav-tab{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px 10px 0 0;padding:9px 18px;font-size:13px;color:rgba(255,255,255,0.6);cursor:pointer;white-space:nowrap;transition:all 0.2s;border-bottom:none}
+  .nav-tab:hover{background:rgba(255,255,255,0.1)}
+  .nav-tab.active{background:rgba(245,197,24,0.15);color:#f5c518;border-color:rgba(245,197,24,0.3)}
+
+  .content{padding:0 20px 40px;background:rgba(0,0,0,0.15)}
+  .tab-content{display:none;padding-top:20px}
+  .tab-content.active{display:block}
+
+  .phase-header{display:flex;align-items:center;gap:10px;margin:24px 0 14px}
+  .phase-header h3{font-size:15px;font-weight:700;color:#f5c518;text-transform:uppercase;letter-spacing:1px}
+  .phase-badge{background:rgba(245,197,24,0.15);border:1px solid rgba(245,197,24,0.3);border-radius:6px;padding:2px 10px;font-size:11px;color:#f5c518}
+
+  .group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:16px}
+  .group-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden}
+  .group-title{background:rgba(245,197,24,0.12);padding:10px 16px;font-size:13px;font-weight:700;color:#f5c518;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .match-row{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;gap:10px}
+  .match-row:last-child{border-bottom:none}
+  .match-teams{flex:1}
+  .match-teams .teams{font-size:14px;font-weight:600;color:#fff}
+  .match-teams .date{font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px}
+  .pred-inputs{display:flex;align-items:center;gap:6px}
+  .pred-inputs input{width:36px;height:32px;text-align:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#fff;font-size:14px;font-weight:700;outline:none}
+  .pred-inputs input:focus{border-color:#f5c518}
+  .pred-inputs .vs{font-size:12px;color:rgba(255,255,255,0.4)}
+  .pred-saved{width:24px;height:24px;border-radius:50%;background:rgba(74,222,128,0.2);border:1px solid rgba(74,222,128,0.4);display:flex;align-items:center;justify-content:center;font-size:11px;color:#4ade80;flex-shrink:0;opacity:0;transition:opacity 0.3s}
+  .pred-saved.show{opacity:1}
+
+  .ko-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .ko-match{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:10px}
+  .ko-num{font-size:11px;color:rgba(255,255,255,0.3);min-width:20px}
+  .ko-teams{flex:1}
+  .ko-teams .t{font-size:14px;font-weight:600;color:#fff}
+  .ko-teams .d{font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px}
+
+  .ranking-table{width:100%;border-collapse:collapse}
+  .ranking-table th{padding:10px 14px;text-align:left;font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid rgba(255,255,255,0.1)}
+  .ranking-table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:14px}
+  .ranking-table tr:hover td{background:rgba(255,255,255,0.03)}
+  .rank-pos{font-weight:700;color:#f5c518;width:30px}
+  .rank-pos.gold{color:#f5c518}
+  .rank-pos.silver{color:#b0bec5}
+  .rank-pos.bronze{color:#cd7f32}
+  .rank-pts{font-weight:700;color:#4ade80}
+  .rank-bar{height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:4px;overflow:hidden}
+  .rank-bar-fill{height:100%;background:linear-gradient(90deg,#f5c518,#4ade80);border-radius:2px;transition:width 0.5s}
+
+  .info-box{background:rgba(245,197,24,0.08);border:1px solid rgba(245,197,24,0.2);border-radius:10px;padding:14px;font-size:13px;color:rgba(255,255,255,0.7);line-height:1.6;margin-bottom:16px}
+
+  .admin-section{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px;margin-bottom:20px}
+  .admin-section h4{font-size:14px;font-weight:700;color:#f5c518;margin-bottom:14px}
+  .score-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .score-row .match-name{flex:1;font-size:13px;color:rgba(255,255,255,0.8);min-width:160px}
+  .score-row input{width:40px;height:32px;text-align:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#fff;font-size:14px;font-weight:700;outline:none}
+  .score-row input:focus{border-color:#f5c518}
+  .btn-update{background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.3);color:#4ade80;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer}
+  .btn-update:hover{background:rgba(74,222,128,0.25)}
+
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block;margin-right:6px;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  @media(max-width:600px){
+    .stats-bar{gap:8px}
+    .stat-card{min-width:120px;padding:8px 12px}
+    .stat-card .sv{font-size:18px}
+    .nav-tabs{gap:3px}
+    .nav-tab{padding:7px 12px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="screen active" id="screen-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">
+        <span class="trophy">🏆</span>
+        <h1>QUINIELA MUNDIAL 2026</h1>
+        <p>USA · CANADA · MEXICO</p>
+      </div>
+      <div class="error-msg" id="login-error">Usuario o contraseña incorrectos</div>
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="inp-user" placeholder="Tu nombre de usuario" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <input type="password" id="inp-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-login" id="btn-login-main" onclick="doLogin()">ENTRAR AL TORNEO</button>
+      <p class="login-hint">¿No tienes cuenta? Habla con el admin</p>
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.08)">
+        <p style="font-size:11px;color:rgba(255,255,255,0.35);text-align:center">Demo: admin/admin · jugador1/1234 · jugador2/1234</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen" id="screen-app">
+  <div class="topbar">
+    <div class="topbar-brand"><span>⚽</span><h2>QUINIELA 2026</h2></div>
+    <div class="topbar-right">
+      <div class="user-badge" id="user-badge">jugador</div>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card pozo"><div class="sv" id="stat-pozo">$0</div><div class="sl">💰 Pozo total</div></div>
+    <div class="stat-card"><div class="sv" id="stat-jugadores">0</div><div class="sl">👥 Participantes</div></div>
+    <div class="stat-card"><div class="sv" id="stat-partidos">0/104</div><div class="sl">📅 Partidos jugados</div></div>
+    <div class="stat-card"><div class="sv" id="stat-goles">0</div><div class="sl">⚽ Goles totales</div></div>
+    <div class="stat-card"><div class="sv" id="stat-mispronosticos">0</div><div class="sl">🎯 Mis aciertos</div></div>
+    <div class="stat-card"><div class="sv" id="stat-mipuntaje">0</div><div class="sl">⭐ Mis puntos</div></div>
+  </div>
+
+  <div class="nav-tabs" id="nav-tabs-bar">
+    <div class="nav-tab active" onclick="showTab('fase-grupos',this)">Fase de Grupos</div>
+    <div class="nav-tab" onclick="showTab('octavos',this)">Octavos</div>
+    <div class="nav-tab" onclick="showTab('cuartos',this)">Cuartos</div>
+    <div class="nav-tab" onclick="showTab('semis',this)">Semifinales</div>
+    <div class="nav-tab" onclick="showTab('final-tab',this)">Final</div>
+    <div class="nav-tab" onclick="showTab('ranking',this)">Ranking</div>
+    <div class="nav-tab" id="tab-admin-btn" style="display:none" onclick="showTab('admin',this)">⚙ Admin</div>
+  </div>
+
+  <div class="content">
+    <div class="tab-content active" id="tab-fase-grupos"></div>
+
+    <div class="tab-content" id="tab-octavos">
+      <div class="info-box">🔒 Los partidos de eliminación directa se desbloquean conforme avanza el torneo.</div>
+      <div id="ko-octavos-content"></div>
+    </div>
+    <div class="tab-content" id="tab-cuartos">
+      <div class="info-box">🔒 Cuartos de final — Se conocen los equipos tras los octavos.</div>
+      <div id="ko-cuartos-content"></div>
+    </div>
+    <div class="tab-content" id="tab-semis">
+      <div class="info-box">🔒 Semifinales — 4 equipos restantes.</div>
+      <div id="ko-semis-content"></div>
+    </div>
+    <div class="tab-content" id="tab-final-tab">
+      <div class="info-box">🏆 Final del Mundial 2026 — 19 de julio, MetLife Stadium, Nueva Jersey</div>
+      <div id="ko-final-content"></div>
+    </div>
+
+    <div class="tab-content" id="tab-ranking">
+      <div class="phase-header"><h3>Tabla de posiciones</h3><span class="live-dot"></span><span style="font-size:12px;color:rgba(255,255,255,0.5)">En vivo</span></div>
+      <div style="overflow-x:auto">
+        <table class="ranking-table">
+          <thead><tr><th>#</th><th>Jugador</th><th>Aciertos</th><th>Pts exactos</th><th>Total pts</th><th>Progreso</th></tr></thead>
+          <tbody id="ranking-body"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:20px;padding:14px;background:rgba(255,255,255,0.04);border-radius:10px;font-size:13px;color:rgba(255,255,255,0.5)">
+        <b style="color:rgba(255,255,255,0.8)">Sistema de puntos:</b> Resultado correcto (1-X-2) = 2 pts · Marcador exacto = 5 pts
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-admin">
+      <div class="admin-section">
+        <h4>⚙ Panel de Administración</h4>
+        <div class="info-box">Como admin podés ingresar los resultados reales. El sistema calcula los puntos automáticamente.</div>
+      </div>
+      <div class="admin-section">
+        <h4>💰 Configurar el pozo</h4>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div>
+            <label style="font-size:12px;color:rgba(255,255,255,0.6);display:block;margin-bottom:6px">Cuota por jugador ($)</label>
+            <input type="number" id="cuota-inp" value="500" style="width:130px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 12px;color:#fff;font-size:15px;outline:none">
+          </div>
+          <button class="btn-update" onclick="updatePozo()">Actualizar pozo</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <h4>📋 Ingresar resultados — Fase de Grupos</h4>
+        <div id="admin-scores"></div>
+      </div>
+      <div class="admin-section">
+        <h4>👥 Registrar nuevo jugador</h4>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div>
+            <label style="font-size:12px;color:rgba(255,255,255,0.6);display:block;margin-bottom:6px">Usuario</label>
+            <input type="text" id="new-username" placeholder="nombre" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 12px;color:#fff;font-size:14px;outline:none;width:150px">
+          </div>
+          <div>
+            <label style="font-size:12px;color:rgba(255,255,255,0.6);display:block;margin-bottom:6px">Contraseña</label>
+            <input type="text" id="new-password" placeholder="contraseña" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 12px;color:#fff;font-size:14px;outline:none;width:150px">
+          </div>
+          <button class="btn-update" onclick="registerPlayer()">Registrar</button>
+        </div>
+        <div id="reg-msg" style="margin-top:10px;font-size:13px;display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────────────
+const SUPABASE_URL = 'https://muwhkqcmjesoifpudbqr.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im11d2hrcWNtamVzb2lmcHVkYnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1MjI2MTAsImV4cCI6MjA5MTA5ODYxMH0.baXNKHUMMUDdK7zi84M09F7XpOKvW1x1XEpL-ObgwG4';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── DATOS DE PARTIDOS ─────────────────────────────────────────
+const GRUPOS = {
+  'A':[{id:'A1',l:'🇲🇽 México',v:'🇨🇦 Canadá',f:'11 Jun'},{id:'A2',l:'🇺🇸 USA',v:'🇷🇸 Serbia',f:'12 Jun'},{id:'A3',l:'🇲🇽 México',v:'🇷🇸 Serbia',f:'16 Jun'},{id:'A4',l:'🇨🇦 Canadá',v:'🇺🇸 USA',f:'16 Jun'},{id:'A5',l:'🇨🇦 Canadá',v:'🇷🇸 Serbia',f:'20 Jun'},{id:'A6',l:'🇺🇸 USA',v:'🇲🇽 México',f:'20 Jun'}],
+  'B':[{id:'B1',l:'🇦🇷 Argentina',v:'🇵🇪 Perú',f:'12 Jun'},{id:'B2',l:'🇲🇦 Marruecos',v:'🇺🇿 Uzbekistán',f:'12 Jun'},{id:'B3',l:'🇦🇷 Argentina',v:'🇲🇦 Marruecos',f:'17 Jun'},{id:'B4',l:'🇵🇪 Perú',v:'🇺🇿 Uzbekistán',f:'17 Jun'},{id:'B5',l:'🇦🇷 Argentina',v:'🇺🇿 Uzbekistán',f:'21 Jun'},{id:'B6',l:'🇲🇦 Marruecos',v:'🇵🇪 Perú',f:'21 Jun'}],
+  'C':[{id:'C1',l:'🇫🇷 Francia',v:'🇦🇱 Albania',f:'12 Jun'},{id:'C2',l:'🇭🇷 Croacia',v:'🇹🇿 Tanzania',f:'13 Jun'},{id:'C3',l:'🇫🇷 Francia',v:'🇭🇷 Croacia',f:'17 Jun'},{id:'C4',l:'🇦🇱 Albania',v:'🇹🇿 Tanzania',f:'17 Jun'},{id:'C5',l:'🇫🇷 Francia',v:'🇹🇿 Tanzania',f:'21 Jun'},{id:'C6',l:'🇭🇷 Croacia',v:'🇦🇱 Albania',f:'21 Jun'}],
+  'D':[{id:'D1',l:'🇧🇷 Brasil',v:'🇩🇴 R.Dominicana',f:'13 Jun'},{id:'D2',l:'🇩🇰 Dinamarca',v:'🇹🇳 Túnez',f:'13 Jun'},{id:'D3',l:'🇧🇷 Brasil',v:'🇩🇰 Dinamarca',f:'18 Jun'},{id:'D4',l:'🇩🇴 R.Dominicana',v:'🇹🇳 Túnez',f:'18 Jun'},{id:'D5',l:'🇧🇷 Brasil',v:'🇹🇳 Túnez',f:'22 Jun'},{id:'D6',l:'🇩🇰 Dinamarca',v:'🇩🇴 R.Dominicana',f:'22 Jun'}],
+  'E':[{id:'E1',l:'🇩🇪 Alemania',v:'🇯🇵 Japón',f:'13 Jun'},{id:'E2',l:'🇵🇹 Portugal',v:'🇨🇱 Chile',f:'14 Jun'},{id:'E3',l:'🇩🇪 Alemania',v:'🇵🇹 Portugal',f:'18 Jun'},{id:'E4',l:'🇯🇵 Japón',v:'🇨🇱 Chile',f:'18 Jun'},{id:'E5',l:'🇩🇪 Alemania',v:'🇨🇱 Chile',f:'22 Jun'},{id:'E6',l:'🇵🇹 Portugal',v:'🇯🇵 Japón',f:'22 Jun'}],
+  'F':[{id:'F1',l:'🇪🇸 España',v:'🇧🇦 Bosnia',f:'14 Jun'},{id:'F2',l:'🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra',v:'🇸🇪 Suecia',f:'14 Jun'},{id:'F3',l:'🇪🇸 España',v:'🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra',f:'19 Jun'},{id:'F4',l:'🇧🇦 Bosnia',v:'🇸🇪 Suecia',f:'19 Jun'},{id:'F5',l:'🇪🇸 España',v:'🇸🇪 Suecia',f:'23 Jun'},{id:'F6',l:'🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra',v:'🇧🇦 Bosnia',f:'23 Jun'}],
+  'G':[{id:'G1',l:'🇧🇪 Bélgica',v:'🇨🇲 Camerún',f:'15 Jun'},{id:'G2',l:'🇺🇾 Uruguay',v:'🇸🇰 Eslovaquia',f:'15 Jun'},{id:'G3',l:'🇧🇪 Bélgica',v:'🇺🇾 Uruguay',f:'19 Jun'},{id:'G4',l:'🇨🇲 Camerún',v:'🇸🇰 Eslovaquia',f:'19 Jun'},{id:'G5',l:'🇧🇪 Bélgica',v:'🇸🇰 Eslovaquia',f:'23 Jun'},{id:'G6',l:'🇺🇾 Uruguay',v:'🇨🇲 Camerún',f:'23 Jun'}],
+  'H':[{id:'H1',l:'🇳🇱 Holanda',v:'🇸🇳 Senegal',f:'15 Jun'},{id:'H2',l:'🇦🇹 Austria',v:'🇨🇴 Colombia',f:'15 Jun'},{id:'H3',l:'🇳🇱 Holanda',v:'🇦🇹 Austria',f:'20 Jun'},{id:'H4',l:'🇸🇳 Senegal',v:'🇨🇴 Colombia',f:'20 Jun'},{id:'H5',l:'🇳🇱 Holanda',v:'🇨🇴 Colombia',f:'24 Jun'},{id:'H6',l:'🇦🇹 Austria',v:'🇸🇳 Senegal',f:'24 Jun'}],
+  'I':[{id:'I1',l:'🇮🇹 Italia',v:'🇪🇨 Ecuador',f:'16 Jun'},{id:'I2',l:'🇲🇽 México',v:'🇨🇭 Suiza',f:'16 Jun'},{id:'I3',l:'🇮🇹 Italia',v:'🇲🇽 México',f:'20 Jun'},{id:'I4',l:'🇪🇨 Ecuador',v:'🇨🇭 Suiza',f:'20 Jun'},{id:'I5',l:'🇮🇹 Italia',v:'🇨🇭 Suiza',f:'24 Jun'},{id:'I6',l:'🇲🇽 México',v:'🇪🇨 Ecuador',f:'24 Jun'}],
+  'J':[{id:'J1',l:'🇰🇷 Corea Sur',v:'🇳🇬 Nigeria',f:'16 Jun'},{id:'J2',l:'🇦🇺 Australia',v:'🇬🇭 Ghana',f:'16 Jun'},{id:'J3',l:'🇰🇷 Corea Sur',v:'🇦🇺 Australia',f:'21 Jun'},{id:'J4',l:'🇳🇬 Nigeria',v:'🇬🇭 Ghana',f:'21 Jun'},{id:'J5',l:'🇰🇷 Corea Sur',v:'🇬🇭 Ghana',f:'25 Jun'},{id:'J6',l:'🇦🇺 Australia',v:'🇳🇬 Nigeria',f:'25 Jun'}],
+  'K':[{id:'K1',l:'🇵🇱 Polonia',v:'🇸🇦 Arabia S.',f:'17 Jun'},{id:'K2',l:'🇺🇦 Ucrania',v:'🇹🇷 Turquía',f:'17 Jun'},{id:'K3',l:'🇵🇱 Polonia',v:'🇺🇦 Ucrania',f:'21 Jun'},{id:'K4',l:'🇸🇦 Arabia S.',v:'🇹🇷 Turquía',f:'21 Jun'},{id:'K5',l:'🇵🇱 Polonia',v:'🇹🇷 Turquía',f:'25 Jun'},{id:'K6',l:'🇺🇦 Ucrania',v:'🇸🇦 Arabia S.',f:'25 Jun'}],
+  'L':[{id:'L1',l:'🇲🇽 México',v:'🇨🇮 Costa Marfil',f:'18 Jun'},{id:'L2',l:'🇷🇸 Serbia',v:'🇨🇭 Suiza',f:'18 Jun'},{id:'L3',l:'🇲🇽 México',v:'🇷🇸 Serbia',f:'22 Jun'},{id:'L4',l:'🇨🇮 Costa Marfil',v:'🇨🇭 Suiza',f:'22 Jun'},{id:'L5',l:'🇲🇽 México',v:'🇨🇭 Suiza',f:'26 Jun'},{id:'L6',l:'🇷🇸 Serbia',v:'🇨🇮 Costa Marfil',f:'26 Jun'}],
+};
+
+const KO = {
+  octavos: Array.from({length:16},(_,i)=>({id:`R16_${i+1}`,t:`Partido ${i+1}`,d:'28 Jun - 2 Jul'})),
+  cuartos: Array.from({length:8},(_,i)=>({id:`QF_${i+1}`,t:`Cuartos ${i+1}`,d:'4-5 Jul'})),
+  semis:   Array.from({length:4},(_,i)=>({id:`SF_${i+1}`,t:`Semifinal ${i+1}`,d:'8-9 Jul'})),
+  final:   [{id:'FINAL',t:'Gran Final',d:'19 Jul - MetLife Stadium'}],
+};
+
+// ── ESTADO ────────────────────────────────────────────────────
+let currentUser = null;
+let pronosticos = {};
+let resultados  = {};
+let usuarios    = [];
+let cuota       = 500;
+
+// ── LOGIN ─────────────────────────────────────────────────────
+async function doLogin() {
+  const u = document.getElementById('inp-user').value.trim();
+  const p = document.getElementById('inp-pass').value.trim();
+  const err = document.getElementById('login-error');
+  const btn = document.getElementById('btn-login-main');
+  err.style.display = 'none';
+  if (!u||!p){err.textContent='Completá usuario y contraseña';err.style.display='block';return;}
+  btn.disabled=true; btn.textContent='Verificando...';
+  const {data,error} = await sb.from('usuarios').select('*').eq('username',u).eq('password',p).single();
+  btn.disabled=false; btn.textContent='ENTRAR AL TORNEO';
+  if (error||!data){err.textContent='Usuario o contraseña incorrectos';err.style.display='block';return;}
+  currentUser = data;
+  document.getElementById('user-badge').textContent = currentUser.username;
+  if (currentUser.is_admin) document.getElementById('tab-admin-btn').style.display='';
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+  await loadAll();
+}
+
+function doLogout() {
+  currentUser=null; pronosticos={}; resultados={}; usuarios=[];
+  document.getElementById('screen-app').classList.remove('active');
+  document.getElementById('screen-login').classList.add('active');
+  document.getElementById('inp-user').value='';
+  document.getElementById('inp-pass').value='';
+  document.getElementById('tab-admin-btn').style.display='none';
+}
+
+// ── CARGA DATOS ───────────────────────────────────────────────
+async function loadAll() {
+  const [rPron,rRes,rUsers,rConf] = await Promise.all([
+    sb.from('pronosticos').select('*').eq('username',currentUser.username),
+    sb.from('resultados').select('*'),
+    sb.from('usuarios').select('username,is_admin'),
+    sb.from('config').select('*').eq('key','cuota').single(),
+  ]);
+  pronosticos={};
+  (rPron.data||[]).forEach(p=>pronosticos[p.match_id]={l:p.goles_local,v:p.goles_visita});
+  resultados={};
+  (rRes.data||[]).forEach(r=>resultados[r.match_id]={l:r.goles_local,v:r.goles_visita});
+  usuarios = rUsers.data||[];
+  cuota = rConf.data ? parseInt(rConf.data.value) : 500;
+  renderGrupos();
+  renderKO();
+  renderAdmin();
+  await updateStats();
+}
+
+// ── RENDER GRUPOS ─────────────────────────────────────────────
+function renderGrupos() {
+  const cont = document.getElementById('tab-fase-grupos');
+  cont.innerHTML = '<div class="phase-header"><h3>Fase de Grupos</h3><span class="phase-badge">48 partidos</span></div>';
+  const grid = document.createElement('div'); grid.className='group-grid';
+  for (const [letra,partidos] of Object.entries(GRUPOS)) {
+    const card = document.createElement('div'); card.className='group-card';
+    card.innerHTML = `<div class="group-title">GRUPO ${letra}</div>`;
+    partidos.forEach(m => {
+      const p = pronosticos[m.id]||{};
+      const r = resultados[m.id];
+      const row = document.createElement('div'); row.className='match-row';
+      row.innerHTML = `
+        <div class="match-teams">
+          <div class="teams">${m.l} <span style="color:rgba(255,255,255,0.3)">vs</span> ${m.v}</div>
+          <div class="date">${m.f}${r!=null?' · Real: '+r.l+'-'+r.v:''}</div>
+        </div>
+        <div class="pred-inputs">
+          <input type="number" min="0" max="20" value="${p.l??''}" id="l_${m.id}" oninput="savePred('${m.id}')">
+          <span class="vs">-</span>
+          <input type="number" min="0" max="20" value="${p.v??''}" id="v_${m.id}" oninput="savePred('${m.id}')">
+        </div>
+        <div class="pred-saved" id="ok_${m.id}">✓</div>`;
+      card.appendChild(row);
+    });
+    grid.appendChild(card);
+  }
+  cont.appendChild(grid);
+}
+
+// ── GUARDAR PRONÓSTICO ────────────────────────────────────────
+const saveTimers = {};
+function savePred(matchId) {
+  clearTimeout(saveTimers[matchId]);
+  saveTimers[matchId] = setTimeout(async () => {
+    const l = document.getElementById('l_'+matchId)?.value;
+    const v = document.getElementById('v_'+matchId)?.value;
+    if (l===''||v==='') return;
+    await sb.from('pronosticos').upsert(
+      {username:currentUser.username,match_id:matchId,goles_local:parseInt(l),goles_visita:parseInt(v)},
+      {onConflict:'username,match_id'}
+    );
+    pronosticos[matchId]={l:parseInt(l),v:parseInt(v)};
+    const ok = document.getElementById('ok_'+matchId);
+    if (ok){ok.classList.add('show');setTimeout(()=>ok.classList.remove('show'),1500);}
+    updateStats();
+  }, 800);
+}
+
+// ── RENDER KO ─────────────────────────────────────────────────
+function renderKO() {
+  const map = {octavos:'ko-octavos-content',cuartos:'ko-cuartos-content',semis:'ko-semis-content',final:'ko-final-content'};
+  for (const [fase,partidos] of Object.entries(KO)) {
+    const cont = document.getElementById(map[fase]);
+    if (!cont) continue;
+    const grid = document.createElement('div'); grid.className='ko-grid';
+    partidos.forEach((m,i)=>{
+      const div = document.createElement('div'); div.className='ko-match';
+      div.innerHTML=`<div class="ko-num">${i+1}</div><div class="ko-teams"><div class="t">${m.t}</div><div class="d">${m.d}</div></div>`;
+      grid.appendChild(div);
+    });
+    cont.innerHTML=''; cont.appendChild(grid);
+  }
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────
+function renderAdmin() {
+  if (!currentUser?.is_admin) return;
+  document.getElementById('cuota-inp').value = cuota;
+  const cont = document.getElementById('admin-scores');
+  cont.innerHTML = '';
+  for (const [letra,partidos] of Object.entries(GRUPOS)) {
+    const sec = document.createElement('div'); sec.style.marginBottom='14px';
+    sec.innerHTML=`<div style="font-size:12px;font-weight:700;color:#f5c518;margin:10px 0 6px">GRUPO ${letra}</div>`;
+    partidos.forEach(m=>{
+      const r = resultados[m.id]||{};
+      const row = document.createElement('div'); row.className='score-row';
+      row.innerHTML=`
+        <span class="match-name">${m.l} vs ${m.v}</span>
+        <input type="number" min="0" max="20" value="${r.l??''}" id="rl_${m.id}">
+        <span style="color:rgba(255,255,255,0.4)">-</span>
+        <input type="number" min="0" max="20" value="${r.v??''}" id="rv_${m.id}">
+        <button class="btn-update" onclick="saveResult('${m.id}')">Guardar</button>`;
+      sec.appendChild(row);
+    });
+    cont.appendChild(sec);
+  }
+}
+
+async function saveResult(matchId) {
+  const l = document.getElementById('rl_'+matchId)?.value;
+  const v = document.getElementById('rv_'+matchId)?.value;
+  if (l===''||v==='') return;
+  await sb.from('resultados').upsert(
+    {match_id:matchId,goles_local:parseInt(l),goles_visita:parseInt(v)},
+    {onConflict:'match_id'}
+  );
+  resultados[matchId]={l:parseInt(l),v:parseInt(v)};
+  renderGrupos();
+  await updateStats();
+}
+
+async function updatePozo() {
+  const val = document.getElementById('cuota-inp').value;
+  await sb.from('config').upsert({key:'cuota',value:val},{onConflict:'key'});
+  cuota = parseInt(val);
+  updateStats();
+}
+
+async function registerPlayer() {
+  const u = document.getElementById('new-username').value.trim();
+  const p = document.getElementById('new-password').value.trim();
+  const msg = document.getElementById('reg-msg');
+  if (!u||!p) return;
+  const {error} = await sb.from('usuarios').insert({username:u,password:p,is_admin:false});
+  msg.style.display='block';
+  if (error){msg.style.color='#ff6b6b';msg.textContent='Error: '+error.message;}
+  else{
+    msg.style.color='#4ade80';msg.textContent='✓ Jugador "'+u+'" registrado correctamente';
+    document.getElementById('new-username').value='';
+    document.getElementById('new-password').value='';
+    const {data} = await sb.from('usuarios').select('username,is_admin');
+    usuarios = data||[];
+    updateStats();
+  }
+}
+
+// ── STATS Y RANKING ───────────────────────────────────────────
+function calcPoints(username, allPron) {
+  let pts=0,exactos=0,aciertos=0;
+  allPron.filter(p=>p.username===username).forEach(p=>{
+    const r=resultados[p.match_id];
+    if (!r||r.l==null||r.v==null) return;
+    if (p.goles_local===r.l&&p.goles_visita===r.v){pts+=5;exactos++;aciertos++;}
+    else{
+      const resR=r.l>r.v?'1':r.l<r.v?'2':'X';
+      const resP=p.goles_local>p.goles_visita?'1':p.goles_local<p.goles_visita?'2':'X';
+      if (resR===resP){pts+=2;aciertos++;}
+    }
+  });
+  return {pts,exactos,aciertos};
+}
+
+async function updateStats() {
+  const {data:allPron} = await sb.from('pronosticos').select('*');
+  const totalRes = Object.values(resultados).filter(r=>r.l!=null&&r.v!=null);
+  const totalGoles = totalRes.reduce((s,r)=>s+(r.l||0)+(r.v||0),0);
+  const jugadores = usuarios.filter(u=>!u.is_admin);
+
+  document.getElementById('stat-jugadores').textContent = jugadores.length;
+  document.getElementById('stat-partidos').textContent = totalRes.length+'/104';
+  document.getElementById('stat-goles').textContent = totalGoles;
+  document.getElementById('stat-pozo').textContent = '$'+(jugadores.length*cuota).toLocaleString();
+
+  const myS = calcPoints(currentUser.username, allPron||[]);
+  document.getElementById('stat-mispronosticos').textContent = myS.aciertos;
+  document.getElementById('stat-mipuntaje').textContent = myS.pts;
+
+  const ranking = jugadores.map(u=>({...u,...calcPoints(u.username,allPron||[])})).sort((a,b)=>b.pts-a.pts);
+  const maxPts = ranking[0]?.pts||1;
+  const tbody = document.getElementById('ranking-body');
+  tbody.innerHTML = ranking.map((u,i)=>{
+    const posClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const pct = Math.round((u.pts/maxPts)*100);
+    const esYo = u.username===currentUser.username?' <span style="font-size:11px;color:#f5c518">★</span>':'';
+    return `<tr>
+      <td class="rank-pos ${posClass}">${i+1}</td>
+      <td>${u.username}${esYo}</td>
+      <td>${u.aciertos}</td>
+      <td>${u.exactos}</td>
+      <td class="rank-pts">${u.pts}</td>
+      <td style="min-width:80px"><div class="rank-bar"><div class="rank-bar-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── NAVEGACIÓN ────────────────────────────────────────────────
+function showTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id)?.classList.add('active');
+  if (el) el.classList.add('active');
+  if (id==='ranking') updateStats();
+}
+</script>
+</body>
+</html>
